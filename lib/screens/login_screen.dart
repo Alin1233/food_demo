@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:food_demo/services/firebase_auth_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:food_demo/providers/auth_provider.dart';
 
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
-  final FirebaseAuthService _authService = FirebaseAuthService();
+class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _isLoading = false;
 
   Future<void> _handleGoogleSignIn() async {
@@ -17,7 +17,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _isLoading = true;
     });
 
-    final result = await _authService.signInWithGoogle();
+    final result = await ref.read(authServiceProvider).signInWithGoogle();
 
     if (mounted) {
       setState(() {

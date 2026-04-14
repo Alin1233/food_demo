@@ -1,66 +1,19 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:food_demo/models/ingredient.dart';
-import 'package:food_demo/services/firebase_auth_service.dart';
-import 'package:food_demo/services/huggingface_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:food_demo/providers/auth_provider.dart';
+import 'package:food_demo/providers/ingredient_provider.dart';
 import 'package:food_demo/widgets/debug_logs_viewer.dart';
 import 'package:image_picker/image_picker.dart';
 
-class IngredientScreen extends StatefulWidget {
+class IngredientScreen extends ConsumerWidget {
   const IngredientScreen({super.key});
 
   @override
-  State<IngredientScreen> createState() => _IngredientScreenState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Watch the unified state provided by the IngredientNotifier
+    final state = ref.watch(ingredientProvider);
+    final notifier = ref.read(ingredientProvider.notifier);
 
-class _IngredientScreenState extends State<IngredientScreen> {
-  final HuggingFaceService _apiService = HuggingFaceService();
-  final ImagePicker _picker = ImagePicker();
-
-  File? _selectedImage;
-  List<Ingredient> _ingredients = [];
-  bool _isLoading = false;
-  String _debugLogs = "";
-
-  Future<void> _pickImage(ImageSource source) async {
-    try {
-      final XFile? photo = await _picker.pickImage(
-        source: source,
-        imageQuality: 50,
-        maxWidth: 800,
-      );
-
-      if (photo == null) return;
-
-      setState(() {
-        _selectedImage = File(photo.path);
-        _isLoading = true;
-        _ingredients = [];
-        _debugLogs = "Preparing request...";
-      });
-
-      final result = await _apiService.identifyIngredients(_selectedImage!);
-
-      if (mounted) {
-        setState(() {
-          _ingredients = result.data;
-          _debugLogs = result.logs;
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-          _debugLogs += "\nUI Error: $e";
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text("Ingredient AI"),
@@ -68,7 +21,7 @@ class _IngredientScreenState extends State<IngredientScreen> {
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () async {
-              await FirebaseAuthService().signOut();
+              await ref.read(authServiceProvider).signOut();
             },
             tooltip: 'Sign out',
           ),
@@ -82,7 +35,7 @@ class _IngredientScreenState extends State<IngredientScreen> {
             child: Container(
               width: double.infinity,
               color: Colors.black12,
-              child: _selectedImage == null
+              child: state.selectedImage == null
                   ? const Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -91,7 +44,7 @@ class _IngredientScreenState extends State<IngredientScreen> {
                         Text("Select or take a photo"),
                       ],
                     )
-                  : Image.file(_selectedImage!, fit: BoxFit.contain),
+                  : Image.file(state.selectedImage!, fit: BoxFit.contain),
             ),
           ),
 
@@ -108,7 +61,7 @@ class _IngredientScreenState extends State<IngredientScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "Detected Ingredients (${_ingredients.length})",
+                    "Detected Ingredients (${state.ingredients.length})",
                     style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -117,18 +70,18 @@ class _IngredientScreenState extends State<IngredientScreen> {
                   const SizedBox(height: 10),
 
                   // Content
-                  if (_isLoading)
+                  if (state.isLoading)
                     const Center(child: CircularProgressIndicator())
-                  else if (_ingredients.isEmpty && _selectedImage != null)
+                  else if (state.ingredients.isEmpty && state.selectedImage != null)
                     const Text("No ingredients found.")
-                  else if (_ingredients.isEmpty && _selectedImage == null)
+                  else if (state.ingredients.isEmpty && state.selectedImage == null)
                     const Text("Waiting for image...")
                   else
                     Expanded(
                       child: ListView.builder(
-                        itemCount: _ingredients.length,
+                        itemCount: state.ingredients.length,
                         itemBuilder: (context, index) {
-                          final ing = _ingredients[index];
+                          final ing = state.ingredients[index];
                           return Card(
                             elevation: 0,
                             color: Colors.deepOrange.withOpacity(0.05),
@@ -148,14 +101,13 @@ class _IngredientScreenState extends State<IngredientScreen> {
                         },
                       ),
                     ),
-                  DebugLogsViewer(logs: _debugLogs),
+                  DebugLogsViewer(logs: state.debugLogs),
                 ],
               ),
             ),
           ),
         ],
       ),
-
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -164,7 +116,7 @@ class _IngredientScreenState extends State<IngredientScreen> {
           children: [
             FloatingActionButton.extended(
               heroTag: "btn1",
-              onPressed: () => _pickImage(ImageSource.gallery),
+              onPressed: () => notifier.pickImage(ImageSource.gallery),
               label: const Text("Upload"),
               icon: const Icon(Icons.photo_library),
               backgroundColor: Colors.white,
@@ -172,7 +124,7 @@ class _IngredientScreenState extends State<IngredientScreen> {
             ),
             FloatingActionButton.extended(
               heroTag: "btn2",
-              onPressed: () => _pickImage(ImageSource.camera),
+              onPressed: () => notifier.pickImage(ImageSource.camera),
               label: const Text("Camera"),
               icon: const Icon(Icons.camera_alt),
               backgroundColor: Colors.deepOrange,
