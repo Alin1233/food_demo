@@ -56,7 +56,7 @@ class RecipeScreen extends ConsumerWidget {
             expandedHeight: 280.0,
             pinned: true,
             // Give the appbar a deeper color when collapsed
-            backgroundColor: Colors.deepOrange,
+            backgroundColor: Theme.of(context).colorScheme.primary,
             actions: [
               // Wrap the heart icon in a distinct, dark semi-transparent circle!
               Padding(
@@ -163,7 +163,7 @@ class RecipeScreen extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.timer, color: Colors.deepOrange),
+                      Icon(Icons.timer, color: Theme.of(context).colorScheme.primary),
                       const SizedBox(width: 8),
                       Text(
                         "Ready in ${recipe.readyInMinutes} minutes",
@@ -175,9 +175,9 @@ class RecipeScreen extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 24),
-                  const Text(
+                  Text(
                     "Ingredients",
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                    style: Theme.of(context).textTheme.headlineMedium,
                   ),
                   const SizedBox(height: 12),
                   if (ingredients.isEmpty)
@@ -189,11 +189,11 @@ class RecipeScreen extends ConsumerWidget {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               "• ",
                               style: TextStyle(
                                 fontSize: 18,
-                                color: Colors.deepOrange,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                             ),
                             Expanded(
@@ -210,9 +210,9 @@ class RecipeScreen extends ConsumerWidget {
                     ),
 
                   const SizedBox(height: 32),
-                  const Text(
+                  Text(
                     "Instructions",
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                    style: Theme.of(context).textTheme.headlineMedium,
                   ),
                   const SizedBox(height: 12),
                   if (steps.isEmpty)
@@ -226,7 +226,7 @@ class RecipeScreen extends ConsumerWidget {
                           children: [
                             CircleAvatar(
                               radius: 14,
-                              backgroundColor: Colors.deepOrange,
+                              backgroundColor: Theme.of(context).colorScheme.primary,
                               child: Text(
                                 "${stepMap['number'] ?? '?'}",
                                 style: const TextStyle(

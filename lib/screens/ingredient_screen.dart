@@ -173,12 +173,12 @@ class IngredientScreen extends ConsumerWidget {
                                 final ing = state.ingredients[index];
                                 return Card(
                                   elevation: 0,
-                                  color: Colors.deepOrange.withOpacity(0.05),
+                                  color: Theme.of(context).colorScheme.tertiary.withOpacity(0.3),
                                   margin: const EdgeInsets.only(bottom: 8),
                                   child: ListTile(
-                                    leading: const Icon(
+                                    leading: Icon(
                                       Icons.check_circle,
-                                      color: Colors.deepOrange,
+                                      color: Theme.of(context).colorScheme.primary,
                                     ),
                                     title: Text(ing.name),
                                     subtitle: Text(
@@ -222,10 +222,7 @@ class IngredientScreen extends ConsumerWidget {
                                     "Find Recipes",
                                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                                   ),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.deepOrange,
-                                    foregroundColor: Colors.white,
-                                  ),
+                                  // Inherits ElevatedButtonTheme from global AppTheme natively!
                                 ),
                               ),
                             ),
@@ -251,16 +248,15 @@ class IngredientScreen extends ConsumerWidget {
               onPressed: () => notifier.pickImage(ImageSource.gallery),
               label: const Text("Upload"),
               icon: const Icon(Icons.photo_library),
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.deepOrange,
+              backgroundColor: Theme.of(context).colorScheme.surface,
+              foregroundColor: Theme.of(context).colorScheme.primary,
             ),
             FloatingActionButton.extended(
               heroTag: "btn2",
               onPressed: () => notifier.pickImage(ImageSource.camera),
               label: const Text("Camera"),
               icon: const Icon(Icons.camera_alt),
-              backgroundColor: Colors.deepOrange,
-              foregroundColor: Colors.white,
+              // Inherits FAB theme from AppTheme natively!
             ),
           ],
         ),

@@ -93,3 +93,23 @@ The application routes its finalized ingredient arrays downstream to the **Spoon
 ### State & Caching
 - Network transactions are completely declarative using `FutureProviderFamily` bindings. 
 - Custom queries are passed into the Riverpod Provider strictly as concatenated strings (rather than Lists) to safely enforce Dart's value-equality checking. This intelligently caches previous outputs, preventing recursive infinite loading-loop anomalies, effectively safeguarding the Spoonacular daily limits structurally natively.
+
+## Theming & UI Architecture
+
+The application implements a centralized, organic **global theme** to ensure UI components consistently inherit the intended styling and typography constraints automatically without hardcoded attributes blocking adjustments.
+
+### 1. Global AppTheme Provider 
+- A singular configuration instance `AppTheme.lightTheme` (`lib/theme.dart`) controls the overall `MaterialApp` baseline. 
+- Component constructors (`AppBar`, `ElevatedButton`, `FloatingActionButton`, `Card`) rely natively on inherited states mapped inside the theme tree (`ElevatedButtonThemeData`, `CardThemeData`) instead of localized hardcoded coloring rules.
+
+### 2. Custom Color Palette 
+We leverage a strongly typed wrapper class `AppColors` encapsulating four primary vectors curated for a culinary aesthetic:
+- **Red/Flame (`#C44A3A`)**: Handles the core branding (AppBars, primary interactive items).
+- **Pumpkin/Orange (`#D97A2B`)**: Handles overlapping secondary elements (FABs).
+- **Sand/Yellow (`#F2D479`)**: Warms the backdrop of `Card` elements and background scaffolding.
+- **Leaf/Green (`#6FAF4F`)**: Used for semantic 'Success' triggers across UI boundaries.
+
+### 3. Typography & Google Fonts
+To maintain visual hierarchy and style, typography overrides execute dynamically relying on the `google_fonts` cache package:
+- **Playfair Display**: Bound specifically to `Theme.of(context).textTheme` (including Display, Headline, and Title tiers) enforcing an elegant, serif, menu-like layout.
+- **Lato**: Enforces extreme legibility for body metrics including recipes blocks and ingredients strings mapped across list tiles.

@@ -77,14 +77,14 @@ class FavoritesScreen extends ConsumerWidget {
                             children: [
                               Text(
                                 recipe.title,
-                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 18),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                               ),
                               const SizedBox(height: 8),
                               Row(
                                 children: [
-                                  const Icon(Icons.timer, size: 14, color: Colors.deepOrange),
+                                  Icon(Icons.timer, size: 14, color: Theme.of(context).colorScheme.primary),
                                   const SizedBox(width: 4),
                                   Text("${recipe.readyInMinutes} mins", style: const TextStyle(color: Colors.grey)),
                                 ],

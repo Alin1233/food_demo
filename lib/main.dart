@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:food_demo/screens/auth_wrapper.dart';
+import 'package:food_demo/theme.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -27,7 +28,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Ingredient Detector',
-      theme: ThemeData(primarySwatch: Colors.deepOrange, useMaterial3: true),
+      theme: AppTheme.lightTheme,
       home: const AuthWrapper(),
     );
   }

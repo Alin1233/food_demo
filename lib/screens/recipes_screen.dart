@@ -25,9 +25,9 @@ class RecipesScreen extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Based on your ingredients:',
-              style: TextStyle(fontSize: 16, color: Colors.black54),
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.black54),
             ),
             const SizedBox(height: 8),
             Text(
@@ -35,9 +35,9 @@ class RecipesScreen extends ConsumerWidget {
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 24),
-            const Text(
+            Text(
               'Recipes Found',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: 16),
             
@@ -131,7 +131,7 @@ class _PlaceholderRecipeCard extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -150,10 +150,6 @@ class _PlaceholderRecipeCard extends StatelessWidget {
                         ),
                       );
                     },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.deepOrange,
-                      foregroundColor: Colors.white,
-                    ),
                     child: const Text('View Recipe'),
                   ),
                 ),
