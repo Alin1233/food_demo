@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:food_demo/models/ingredient.dart';
-import 'package:food_demo/services/clarifai_service.dart';
+import 'package:food_demo/services/huggingface_service.dart';
 import 'package:food_demo/widgets/debug_logs_viewer.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -14,7 +14,7 @@ class IngredientScreen extends StatefulWidget {
 }
 
 class _IngredientScreenState extends State<IngredientScreen> {
-  final ClarifaiService _apiService = ClarifaiService();
+  final HuggingFaceService _apiService = HuggingFaceService();
   final ImagePicker _picker = ImagePicker();
 
   File? _selectedImage;
