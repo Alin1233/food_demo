@@ -10,4 +10,14 @@ class Ingredient {
       confidence: (json['value'] as num?)?.toDouble() ?? 0.0,
     );
   }
+
+  Ingredient copyWith({
+    String? name,
+    double? confidence,
+  }) {
+    return Ingredient(
+      name: name ?? this.name,
+      confidence: confidence ?? this.confidence,
+    );
+  }
 }

@@ -41,6 +41,32 @@ class IngredientNotifier extends Notifier<IngredientState> {
     return IngredientState();
   }
 
+  void updateIngredientName(int index, String newName) {
+    if (index < 0 || index >= state.ingredients.length) return;
+    
+    final updatedList = List<Ingredient>.from(state.ingredients);
+    updatedList[index] = updatedList[index].copyWith(name: newName);
+    
+    state = state.copyWith(ingredients: updatedList);
+  }
+
+  void addManualIngredient(String name) {
+    if (name.trim().isEmpty) return;
+    
+    final newIngredient = Ingredient(name: name.trim(), confidence: 1.0);
+    final updatedList = List<Ingredient>.from(state.ingredients)..add(newIngredient);
+    
+    state = state.copyWith(ingredients: updatedList);
+  }
+
+  void removeIngredient(int index) {
+    if (index < 0 || index >= state.ingredients.length) return;
+    
+    final updatedList = List<Ingredient>.from(state.ingredients)..removeAt(index);
+    
+    state = state.copyWith(ingredients: updatedList);
+  }
+
   Future<void> pickImage(ImageSource source) async {
     try {
       final XFile? photo = await _picker.pickImage(
