@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:food_demo/models/ingredient.dart';
+import 'package:food_demo/services/firebase_auth_service.dart';
 import 'package:food_demo/services/huggingface_service.dart';
 import 'package:food_demo/widgets/debug_logs_viewer.dart';
 import 'package:image_picker/image_picker.dart';
@@ -61,7 +62,18 @@ class _IngredientScreenState extends State<IngredientScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Ingredient AI")),
+      appBar: AppBar(
+        title: const Text("Ingredient AI"),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: () async {
+              await FirebaseAuthService().signOut();
+            },
+            tooltip: 'Sign out',
+          ),
+        ],
+      ),
       body: Column(
         children: [
           // 1. Image Preview
