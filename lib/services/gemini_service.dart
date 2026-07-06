@@ -26,7 +26,23 @@ class GeminiService {
     }
 
     try {
-      final model = GenerativeModel(model: _modelId, apiKey: _apiKey);
+      final model = GenerativeModel(
+        model: _modelId,
+        apiKey: _apiKey,
+        // Force valid, schema-shaped JSON instead of parsing free text.
+        generationConfig: GenerationConfig(
+          responseMimeType: 'application/json',
+          responseSchema: Schema.array(
+            items: Schema.object(
+              properties: {
+                'name': Schema.string(),
+                'confidence': Schema.number(),
+              },
+              requiredProperties: ['name', 'confidence'],
+            ),
+          ),
+        ),
+      );
 
       List<int> imageBytes = await imageFile.readAsBytes();
 
@@ -34,11 +50,12 @@ class GeminiService {
       logger.info("Using Key: Key ${_apiKey.substring(0, 4)}...");
 
       final prompt = TextPart(
-        'Identify all the food ingredients in this image. '
-        'Return a JSON list of objects, where each object has '
-        'a "name" (string) representing the ingredient name, '
-        'and a "value" (double) representing your confidence '
-        'between 0.0 and 1.0. ONLY return the JSON list, nothing else.',
+        'Identify the distinct food ingredients visible in this image. '
+        'Use common, singular ingredient names (e.g. "tomato", "garlic"). '
+        'Only include raw ingredients, not prepared dishes. '
+        'Deduplicate the list. If no food is visible, return an empty list. '
+        'For each ingredient include a "confidence" from 0.0 to 1.0 '
+        'reflecting how clearly it can be identified.',
       );
 
       final imagePart = DataPart('image/jpeg', Uint8List.fromList(imageBytes));
@@ -56,26 +73,15 @@ class GeminiService {
       logger.logResponse(200, response.text ?? 'Empty Response');
 
       if (response.text != null && response.text!.isNotEmpty) {
-        String rawJson = response.text!;
-        // Clean up markdown block if Gemini wraps it
-        if (rawJson.startsWith('```json')) {
-          rawJson = rawJson.replaceFirst('```json', '');
-        }
-        if (rawJson.startsWith('```')) {
-          rawJson = rawJson.replaceFirst('```', '');
-        }
-        if (rawJson.endsWith('```')) {
-          rawJson = rawJson.substring(0, rawJson.length - 3);
-        }
-
-        final List<dynamic> jsonList = jsonDecode(rawJson.trim());
+        // The schema guarantees a JSON array of {name, confidence}.
+        final List<dynamic> jsonList = jsonDecode(response.text!);
 
         final ingredients = jsonList
             .map(
-              (item) => Ingredient.fromJson({
-                'name': item['name'],
-                'value': item['value'],
-              }),
+              (item) => Ingredient(
+                name: (item['name'] ?? 'Unknown') as String,
+                confidence: (item['confidence'] as num?)?.toDouble() ?? 0.0,
+              ),
             )
             .where((i) => i.confidence > 0.25)
             .toList();
