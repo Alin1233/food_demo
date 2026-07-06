@@ -11,7 +11,7 @@ class GeminiService {
     return dotenv.env['GEMINI_API_KEY'] ?? '';
   }
 
-  static const String _modelId = 'gemini-2.0-flash';
+  static const String _modelId = 'gemini-2.5-flash';
 
   Future<({List<Ingredient> data, String logs})> identifyIngredients(
     File imageFile,

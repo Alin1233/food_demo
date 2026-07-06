@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:food_demo/models/ingredient.dart';
-import 'package:food_demo/services/huggingface_service.dart';
+import 'package:food_demo/services/gemini_service.dart';
 import 'package:image_picker/image_picker.dart';
 
 class IngredientState {
@@ -33,7 +33,7 @@ class IngredientState {
 }
 
 class IngredientNotifier extends Notifier<IngredientState> {
-  final HuggingFaceService _apiService = HuggingFaceService();
+  final GeminiService _apiService = GeminiService();
   final ImagePicker _picker = ImagePicker();
 
   @override
