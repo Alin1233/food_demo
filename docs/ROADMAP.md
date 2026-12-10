@@ -1,86 +1,72 @@
 # Roadmap Jowka
 
-## Bilan : ce qui est fait
+## Bilan
 
-- App Flutter + Riverpod, connexion Google (Firebase Auth), session persistante.
-- Détection d'ingrédients par photo (caméra ou galerie) via Gemini 2.5-flash, réponse JSON contrainte par schéma, seuil de confiance 0,25.
-- Correction manuelle de la liste détectée (ajout, édition, suppression), **en mémoire seulement**.
-- Recettes via Spoonacular (recherche par ingrédients + détail), rotation de clés API.
-- Favoris par utilisateur dans Firestore.
-- Thème global, visionneuse de logs de debug.
-- Trois services IA expérimentaux non branchés (Clarifai, HuggingFace, ML Kit).
+**Fait** : app Flutter + Riverpod, connexion Google (Firebase), détection d'ingrédients par photo via Gemini 2.5-flash, correction manuelle de la liste (en mémoire seulement), recettes Spoonacular avec rotation de clés, favoris Firestore, thème global.
 
-## Écarts avec le cahier des charges
+**Manque par rapport au CDC** : back-end FastAPI + PostgreSQL, inventaire persistant, lecteur code-barres/QR, profil et allergies, modèle IA entraîné, RGPD, charte (Roboto, #76CCD6, nom Jowka, interface FR), tests, CI/CD, monitoring, builds signés. Les clés API sont embarquées dans l'APK (`.env` en asset) et l'autorisation caméra iOS manque.
 
-- **Pas de back-end** : le CDC impose FastAPI + PostgreSQL hébergés dans le cloud. L'app appelle Gemini et Spoonacular directement.
-- **Clés API embarquées dans l'APK** (`.env` déclaré en asset dans `pubspec.yaml`), donc récupérables par n'importe qui.
-- Pas d'inventaire persistant (CRUD), pas de lecteur code-barres/QR, pas de profil ni de préférences/allergies.
-- Aucun modèle IA entraîné et aucune mesure de précision ou de latence (livrables année 2).
-- RGPD absent : pas d'export des données ni de suppression de compte. Sur iOS, `NSCameraUsageDescription` manque, ce qui fait planter l'app à l'ouverture de la caméra.
-- Charte non respectée : le CDC demande Roboto, bleu clair #76CCD6 et le nom « Jowka ». L'app utilise rouge/orange, Playfair/Lato, s'appelle « Ingredient Detector » et son interface est en anglais.
-- Aucun test réel (`widget_test.dart` est le test compteur par défaut et ne passe pas), pas de CI/CD, pas de monitoring, release signée avec la clé debug sous `com.example.food_demo`.
+## Organisation
+
+Trois checkpoints, huit pistes thématiques menées en parallèle. Chaque piste n'attend les autres qu'aux **points de synchro** indiqués ; entre deux points, elle avance seule, sur des maquettes (mocks) si besoin.
 
 ---
 
-## Checkpoint 1 : fondations back-end et sécurité
+## Checkpoint 1 : socle technique
 
-*But : un back-end déployé qui porte la logique et les secrets.*
+**Synchro de départ** : choisir l'auth (recommandé : garder Firebase et faire vérifier son token par FastAPI), figer le contrat d'API v1 (OpenAPI) et le schéma de données v1.
 
-1. Trancher l'authentification : garder Firebase Auth (Google) et vérifier l'ID token (un JWT) côté FastAPI (recommandé), ou développer une auth maison JWT + bcrypt. *(Alin, Alexis)*
-2. Initialiser le projet FastAPI : structure, configuration, gestion d'erreurs, documentation OpenAPI. *(Alin)*
-3. Modéliser PostgreSQL (utilisateurs, préférences, inventaire, produits, recettes, favoris) et mettre en place les migrations (Alembic). *(Mathys)*
-4. Environnement local Docker Compose (API + Postgres) et doc d'installation. *(Thanina)*
-5. Faire passer les appels Gemini et Spoonacular par le serveur, retirer `.env` des assets Flutter, régénérer les clés exposées. *(Alin, Louis)*
-6. Couche client API dans Flutter : client HTTP authentifié, erreurs réseau, mode hors ligne minimal. *(Louis)*
-7. CI (lint et tests Flutter + Python) et déploiement cloud HTTPS sur un environnement de staging. *(Chris, Alexis)*
-8. Migrer les favoris de Firestore vers PostgreSQL. *(Mathys)*
+| Piste | Tâches |
+|---|---|
+| **Back-end** | • Squelette FastAPI (structure, config, erreurs)<br>• Vérification du token Firebase<br>• Proxy Gemini et Spoonacular<br>• Endpoints favoris |
+| **Base de données** | • Schéma PostgreSQL v1 et migrations Alembic<br>• Données de seed<br>• Script de migration des favoris Firestore |
+| **Mobile** | • Couche client API + dépôts mockables<br>• Retrait du `.env` des assets<br>• Charte Jowka (Roboto, #76CCD6, logo, icônes)<br>• Interface FR, permissions iOS |
+| **IA & Data** | • Dataset (Food-101, Open Images, photos de frigo) et protocole d'annotation<br>• Jeu de test de référence<br>• Mesure de base de Gemini (précision, latence) |
+| **Cloud & sécurité** | • Choix de l'hébergeur et architecture<br>• Staging (API + Postgres managé) en HTTPS<br>• Gestion des secrets, régénération des clés exposées |
+| **DevOps** | • CI : lint et tests Flutter + Python<br>• Déploiement automatique sur staging<br>• Réparation de `widget_test.dart` |
+| **Environnement & docs** | • Docker Compose local (API + Postgres + seed)<br>• Guide d'installation, README |
+| **Monitoring** | • Logs structurés, endpoint de santé<br>• Choix des outils de monitoring et de crash reporting<br>• Tableau de bord staging |
 
-**Sortie** : l'app de staging fonctionne sans aucune clé dans le binaire.
+**Sortie** : l'app actuelle tourne contre le staging sans clé dans le binaire ; jeu de test IA et mesure de base disponibles.
 
-## Checkpoint 2 : inventaire, profil et recommandation (MVP année 1)
+---
 
-*But : livrer le MVP du CDC : saisie texte → inventaire → recettes.*
+## Checkpoint 2 : MVP année 1
 
-1. Inventaire CRUD : endpoints et écrans (catégories, quantité, date de péremption), saisie texte avec autocomplétion. *(Mathys, Louis)*
-2. Brancher la détection photo sur l'inventaire : la liste détectée devient un panier que l'utilisateur valide puis enregistre. *(Louis)*
-3. Lecteur code-barres/QR (ex. `mobile_scanner`) et fiche produit via Open Food Facts. *(Louis, Mathys)*
-4. Profil : régimes, allergies, préférences ; écran de réglages. *(Louis, Alin)*
-5. Source de recettes : base propre (import et normalisation) ou cache Spoonacular ; peuplement de la base. *(Romain, Mathys)*
-6. Algorithme de croisement : score de couverture moins pénalité pour les ingrédients manquants, filtre strict sur régimes et allergies, filtre de temps (< 30 min), endpoint dédié. *(Alin)*
-7. Normalisation des noms d'ingrédients : FR/EN, synonymes, singulier. *(Romain)*
-8. Tests utilisateurs sur la pertinence des recettes. *(équipe)*
+**Synchro de départ** : contrat d'API v2 (inventaire, profil, recommandation, RGPD) et format d'export du modèle IA (ex. ONNX).
 
-**Sortie** : un inventaire saisi et sauvegardé produit au moins 3 recettes pertinentes qui respectent les filtres.
+| Piste | Tâches |
+|---|---|
+| **Back-end** | • Endpoints inventaire et profil<br>• Algorithme de recommandation : couverture des ingrédients, filtre strict régimes et allergies, temps < 30 min<br>• Endpoints RGPD (export, suppression de compte) |
+| **Base de données** | • Import et normalisation de la base de recettes<br>• Référentiel d'ingrédients FR/EN avec synonymes<br>• Index et requêtes de croisement |
+| **Mobile** | • Écrans inventaire (CRUD, catégories, péremption, autocomplétion)<br>• Photo → panier à valider → inventaire<br>• Écrans profil/allergies et RGPD (consentement, export, suppression)<br>• Lecteur code-barres/QR + fiche produit Open Food Facts |
+| **IA & Data** | • Entraînement et comparaison de modèles (YOLOv8…)<br>• Benchmark contre Gemini<br>• Correspondance labels → référentiel d'ingrédients |
+| **Cloud & sécurité** | • Environnement de prod séparé<br>• Limitation de débit, CORS, contrôle d'accès, pare-feu |
+| **DevOps** | • Tests back (pytest) dans la CI<br>• Build Android signé, applicationId définitif<br>• Sauvegardes automatiques de la base |
+| **Environnement & docs** | • Documentation API publiée, `architecture.md` à jour<br>• Politique de confidentialité<br>• Environnement conteneurisé d'entraînement du modèle |
+| **Monitoring** | • Tests de charge de la recommandation<br>• Alertes<br>• Métriques produit : recettes consultées/sauvegardées, taux de correction manuelle |
 
-## Checkpoint 3 : IA vision et parcours photo (année 2)
+**Fin de checkpoint** : tests utilisateurs sur la pertinence des recettes.
 
-*But : remplacer la dépendance Gemini par un modèle maîtrisé, en moins de 3 s.*
+**Sortie** : un inventaire saisi par texte, photo ou code-barres donne au moins 3 recettes pertinentes qui respectent les filtres ; premier modèle entraîné et mesuré.
 
-1. Constituer le dataset (Food-101, Open Images, photos de frigo annotées) et définir le protocole d'annotation. *(Romain)*
-2. Entraîner et comparer des modèles de détection (YOLOv8 ou équivalent), benchmark contre Gemini sur un même jeu de test. *(Romain)*
-3. API de prédiction FastAPI : envoi de l'image, inférence, suppression immédiate de l'image (traitement éphémère), repli sur Gemini. *(Alin, Romain)*
-4. Côté app : compression de l'image, écran de validation rapide (suppression d'un geste, suggestions), états de chargement. *(Louis)*
-5. Optimiser la latence de bout en bout sous 3 s (taille d'image, modèle quantifié, cache). *(Romain, Alexis)*
-6. Instrumentation : temps d'inférence, taux de correction manuelle, précision réelle. *(Yadine)*
-7. Ranger les services IA expérimentaux : interface commune ou suppression. *(Louis)*
-8. *(Optionnel)* prototype ESP32-CAM, prévu dans la liste du matériel. *(Romain)*
+---
 
-**Sortie** : une photo donne les ingrédients en moins de 3 s, avec une précision d'au moins 85 % sur le jeu de test.
+## Checkpoint 3 : IA intégrée et livraison
 
-## Checkpoint 4 : qualité, conformité et livraison
+**Synchro de départ** : modèle retenu et son format d'export ; budget de latence réparti entre l'app, le réseau et l'inférence (total < 3 s).
 
-*But : un produit livrable, conforme et mesuré.*
+| Piste | Tâches |
+|---|---|
+| **Back-end** | • API de prédiction : réception de l'image, inférence, suppression immédiate de l'image, repli sur Gemini<br>• Cache des résultats |
+| **Base de données** | • Historique et statistiques anti-gaspi<br>• Optimisation des requêtes et index pour la prod |
+| **Mobile** | • Parcours photo branché sur l'API de prédiction, compression de l'image<br>• Écran de validation rapide (suppression d'un geste, suggestions)<br>• Indicateurs anti-gaspi, alertes de péremption<br>• Nettoyage des services IA expérimentaux (Clarifai, HF, ML Kit) |
+| **IA & Data** | • Optimisation (quantification, taille d'entrée) pour passer sous 3 s<br>• Itérations sur le dataset selon le taux de correction<br>• Rapport technique IA (précision, temps d'inférence) |
+| **Cloud & sécurité** | • Dimensionnement de l'inférence (CPU/GPU, autoscaling)<br>• Audit de sécurité final |
+| **DevOps** | • Conteneur du modèle en prod<br>• Pipeline de release, builds .apk et .ipa |
+| **Environnement & docs** | • Documentation d'exploitation<br>• Guide utilisateur |
+| **Monitoring** | • Tests de charge de la prédiction<br>• Suivi crash < 1 % et démarrage < 2 s<br>• Tableau de bord des KPI pour la soutenance |
 
-1. RGPD : consentement caméra, export des données (JSON), suppression définitive du compte, politique de confidentialité. *(Mathys, Louis)*
-2. Sécurité : protection des endpoints, limitation de débit, pare-feu, secrets de production. *(Alexis)*
-3. Charte : Roboto, palette #76CCD6, logo et nom Jowka, icônes de catégories, interface en français. *(Louis)*
-4. Impact anti-gaspi : produits sauvés, économies estimées, alertes de péremption. *(Louis, Alin)*
-5. Tests unitaires (providers, services, algorithme), widgets, intégration, tests de charge de l'API. *(Chris, Yadine)*
-6. Monitoring et logs en production : taux de crash < 1 %, démarrage < 2 s, sauvegardes de la base. *(Yadine, Chris)*
-7. Builds de release : applicationId définitif, signature Android, .apk et .ipa, permissions iOS. *(Chris)*
-8. Documentation (README, `architecture.md` à jour) et rapport technique IA (précision, temps d'inférence). *(Thanina, Romain)*
-9. Préparation de la soutenance. *(équipe)*
+**Fin de checkpoint** : tests finaux et préparation de la soutenance. Le prototype ESP32-CAM, prévu dans la liste du matériel, reste optionnel.
 
-**Sortie** : app signée Android/iOS, conforme au RGPD et à la charte, rapport IA livré.
-
-> Les points 1, 3 et 7 du CP4 sont peu coûteux et peuvent démarrer en parallèle dès le CP1.
+**Sortie** : une photo donne les ingrédients en moins de 3 s avec au moins 85 % de précision ; .apk et .ipa signés ; rapport IA livré.
